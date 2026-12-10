@@ -55,5 +55,5 @@
         "php-mock/php-mock-mockery": "^1.4",
         "phpunit/phpunit": "^9.6"
     },
-    "version": "3.5.2"
+    "version": "3.6.0"
 }
