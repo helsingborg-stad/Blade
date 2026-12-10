@@ -333,4 +333,26 @@ class BladeServiceTest extends \PHPUnit\Framework\TestCase
             'tests/phpunit/tests/BladeService/views',
         ], $viewPaths->getValue($bladeService));
     }
+
+    /**
+     * @testdox Each service compiles views into its own cache path
+     */
+    public function testEachServiceCompilesViewsIntoItsOwnCachePath()
+    {
+        $views      = ['tests/phpunit/tests/BladeService/views'];
+        $cachePaths = [$this->cachePath . '/first', $this->cachePath . '/second'];
+        $services   = array_map(fn ($cachePath) => new BladeService($views, $cachePath), $cachePaths);
+
+        foreach ($cachePaths as $cachePath) {
+            $this->clearCache($cachePath);
+        }
+
+        foreach ($services as $service) {
+            $service->makeView('basic')->render();
+        }
+
+        foreach ($cachePaths as $cachePath) {
+            $this->assertCount(1, glob($cachePath . '/*.php'));
+        }
+    }
 }

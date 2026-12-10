@@ -20,7 +20,8 @@
     ],
     "require": {
         "php": "^7.4|^8.0",
-        "illuminate/view": "^8.0.0"
+        "illuminate/config": "^8.0|^11.0|^12.0|^13.0",
+        "illuminate/view": "^8.0|^11.0|^12.0|^13.0"
     },
     "autoload": {
         "psr-4": {

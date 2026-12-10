@@ -2,12 +2,16 @@
 
 namespace HelsingborgStad\BladeService;
 
-use Illuminate\Container\Container;
+use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container as ContainerInterface;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\View\Compilers\BladeCompiler;
+use Illuminate\View\Engines\CompilerEngine;
+use Illuminate\View\Engines\EngineResolver;
+use Illuminate\View\Engines\FileEngine;
+use Illuminate\View\Engines\PhpEngine;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Factory;
 use Illuminate\View\FileViewFinder;
@@ -43,7 +47,7 @@ class BladeService implements BladeServiceInterface
     {
         $this->fileExtensions = $fileExtensions;
         $this->viewPaths      = $viewPaths;
-        $this->container      = new Container();
+        $this->container      = new ViewContainer();
         $this->setCachePath($cachePath);
         $this->registerBindings();
         $this->initializeFactoryAndCompiler();
@@ -127,19 +131,39 @@ class BladeService implements BladeServiceInterface
     private function initializeFactoryAndCompiler(): void
     {
         $this->container->bindIf('config', function () {
-            return [
-            'view.paths'    => $this->viewPaths,
-            'view.compiled' => $this->cachePath,
-            ];
+            return new Repository([
+                'view.paths'    => $this->viewPaths,
+                'view.compiled' => $this->cachePath,
+            ]);
         }, true);
 
         $viewServiceProvider = new ViewServiceProvider($this->container);
         $viewServiceProvider->register();
+        $this->registerEngines($this->container->get('view.engine.resolver'));
 
         $this->factory  = $this->createFactory();
         $this->compiler = $this->container->get('blade.compiler');
 
         Facade::setFacadeApplication($this->container);
+    }
+
+    /**
+     * Register the view engines so they resolve their dependencies from this service's container.
+     *
+     * Since Laravel 11 the view service provider resolves them from the global container instead,
+     * which does not hold this service's bindings.
+     *
+     * @param EngineResolver $resolver The engine resolver.
+     * @return void
+     */
+    private function registerEngines(EngineResolver $resolver): void
+    {
+        $resolver->register('file', fn () => new FileEngine($this->container->get('files')));
+        $resolver->register('php', fn () => new PhpEngine($this->container->get('files')));
+        $resolver->register('blade', fn () => new CompilerEngine(
+            $this->container->get('blade.compiler'),
+            $this->container->get('files')
+        ));
     }
 
     /**
