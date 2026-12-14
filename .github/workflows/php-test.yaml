@@ -9,6 +9,9 @@ on:
 env:
   XDEBUG_MODE: off
 
+permissions:
+  contents: read
+
 jobs:
   build:
 
